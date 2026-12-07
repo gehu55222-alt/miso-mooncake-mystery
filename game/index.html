@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miso and the Missing Mooncake — a point &amp; click mystery</title>
+<style>
+  :root{
+    --ink:#2b1d12; --paper:#fff6e3; --wood:#5a3a22; --wood2:#7a4e2c;
+    --accent:#e8a13a; --teal:#2e7d74; --red:#c24b3f;
+  }
+  *{box-sizing:border-box; -webkit-user-select:none; user-select:none;}
+  html,body{margin:0;height:100%;background:#141021;overflow:hidden;
+    font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif;color:var(--paper);}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(120% 120% at 50% 0%,#2a2145 0%,#141021 60%,#0b0817 100%);}
+  #stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;
+    box-shadow:0 24px 80px rgba(0,0,0,.65);border-radius:6px;overflow:hidden;background:#1d1830;}
+  canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;}
+  .chip{position:absolute;background:rgba(43,29,18,.78);border:1.5px solid rgba(255,214,150,.55);
+    border-radius:12px;padding:7px 13px;backdrop-filter:blur(3px);}
+  #hud{top:12px;left:12px;max-width:56%;pointer-events:none;}
+  #hud .title{font-size:19px;font-weight:bold;letter-spacing:.4px;color:#ffd98f;}
+  #objective{font-size:14.5px;line-height:1.35;color:#fff1d6;margin-top:2px;}
+  #objective b{color:#ffc46b;}
+  #tools{top:12px;right:12px;display:flex;gap:8px;padding:6px;}
+  .tbtn{width:38px;height:38px;border-radius:10px;border:1.5px solid rgba(255,214,150,.55);
+    background:rgba(255,246,227,.12);color:#ffe9bd;font-size:18px;cursor:pointer;font-family:inherit;}
+  .tbtn:hover{background:rgba(255,214,150,.3);}
+  #tooltip{position:absolute;pointer-events:none;background:rgba(43,29,18,.92);color:#ffe9bd;
+    border:1.5px solid var(--accent);border-radius:999px;padding:4px 13px;font-size:15.5px;
+    transform:translate(-50%,-150%);white-space:nowrap;display:none;z-index:6;}
+  #tooltip .verb{color:#ffc46b;font-weight:bold;}
+  /* dialogue */
+  #dialogue{position:absolute;left:3.5%;right:3.5%;bottom:104px;display:none;z-index:5;
+    background:linear-gradient(180deg,rgba(255,248,231,.97),rgba(255,238,205,.97));
+    color:var(--ink);border:3px solid var(--wood);border-radius:16px;padding:13px 18px 11px 86px;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer;min-height:76px;}
+  #portrait{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:56px;height:56px;
+    border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;
+    border:3px solid var(--wood);background:#ffe3ae;}
+  #speaker{font-weight:bold;font-size:15px;letter-spacing:.6px;text-transform:uppercase;color:var(--red);}
+  #line{font-size:19.5px;line-height:1.38;margin-top:1px;}
+  #next{position:absolute;right:14px;bottom:8px;font-size:13px;color:#9a6a35;animation:bob 1s infinite alternate;}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(3px)}}
+  #choices{position:absolute;left:50%;transform:translateX(-50%);bottom:196px;display:none;z-index:6;
+    flex-direction:column;gap:9px;align-items:center;}
+  .choice{background:linear-gradient(180deg,#fff8e7,#ffe9bd);color:var(--ink);border:3px solid var(--wood);
+    border-radius:999px;padding:9px 26px;font-size:17.5px;font-family:inherit;cursor:pointer;
+    box-shadow:0 8px 22px rgba(0,0,0,.4);}
+  .choice:hover{background:linear-gradient(180deg,#ffe9bd,#ffd98f);}
+  /* bottom bar: verbs + inventory */
+  #bar{position:absolute;left:0;right:0;bottom:0;height:92px;z-index:4;display:flex;align-items:center;
+    gap:14px;padding:10px 16px;background:linear-gradient(180deg,rgba(90,58,34,.92),rgba(58,36,20,.96));
+    border-top:3px solid #3c2513;}
+  .verbs{display:flex;gap:8px;}
+  .verb-btn{min-width:86px;height:62px;border-radius:13px;border:2.5px solid rgba(255,214,150,.5);
+    background:rgba(255,246,227,.1);color:#ffe9bd;font-family:inherit;font-size:17px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
+  .verb-btn small{font-size:11px;opacity:.75;letter-spacing:.5px;}
+  .verb-btn:hover{background:rgba(255,214,150,.25);}
+  .verb-btn.on{background:linear-gradient(180deg,#f2b95c,#e08f2e);color:#3c2513;border-color:#ffe2ae;font-weight:bold;}
+  #invLabel{font-size:12.5px;letter-spacing:1.6px;color:#ffdfae;text-transform:uppercase;writing-mode:vertical-rl;
+    transform:rotate(180deg);opacity:.9;}
+  #inventory{display:flex;gap:9px;flex:1;align-items:center;min-height:66px;}
+  .slot{width:66px;height:66px;border-radius:13px;border:2.5px dashed rgba(255,223,174,.4);
+    background:rgba(0,0,0,.22);position:relative;flex:none;}
+  .slot.full{border-style:solid;border-color:rgba(255,223,174,.75);background:rgba(255,246,227,.14);cursor:pointer;}
+  .slot.full:hover{background:rgba(255,214,150,.3);}
+  .slot.sel{border-color:#ffd166;background:rgba(255,209,102,.35);box-shadow:0 0 0 3px rgba(255,209,102,.35);}
+  .slot canvas{width:100%;height:100%;display:block;}
+  .slot .nm{position:absolute;left:0;right:0;bottom:-1px;text-align:center;font-size:10.5px;color:#ffe9bd;
+    text-shadow:0 1px 2px #000;pointer-events:none;}
+  #clues{font-size:14.5px;color:#ffdfae;text-align:right;line-height:1.4;flex:none;}
+  #clues b{font-size:19px;color:#ffd166;}
+  /* overlays */
+  .overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;padding:30px;
+    background:radial-gradient(90% 90% at 50% 38%,rgba(43,29,60,.34),rgba(16,11,32,.74));}
+  .overlay h1{font-size:54px;margin:0 0 4px;color:#ffd98f;text-shadow:0 4px 0 #7a4e2c,0 10px 34px rgba(0,0,0,.6);
+    letter-spacing:.5px;}
+  .overlay h2{font-size:21px;font-weight:normal;margin:0 0 20px;color:#ffe9bd;font-style:italic;}
+  .overlay p{max-width:640px;font-size:17.5px;line-height:1.55;color:#fff3da;margin:6px 0;}
+  .bigbtn{margin-top:20px;background:linear-gradient(180deg,#f6c266,#e08f2e);color:#3c2513;border:3px solid #ffe2ae;
+    border-radius:999px;padding:14px 44px;font-size:22px;font-family:inherit;font-weight:bold;cursor:pointer;
+    box-shadow:0 12px 30px rgba(0,0,0,.5);}
+  .bigbtn:hover{filter:brightness(1.07);}
+  .keys{margin-top:16px;font-size:14.5px;color:#e8d5ae;line-height:1.7;}
+  .keys b{background:rgba(255,246,227,.16);border:1px solid rgba(255,223,174,.6);border-radius:6px;padding:1px 8px;}
+  #ending{display:none;}
+  #endStats{display:flex;gap:14px;margin-top:14px;}
+  .stat{background:rgba(255,246,227,.12);border:1.5px solid rgba(255,223,174,.55);border-radius:14px;padding:10px 22px;}
+  .stat .v{font-size:27px;color:#ffd166;font-weight:bold;}
+  .stat .k{font-size:12.5px;letter-spacing:1.4px;text-transform:uppercase;color:#ffdfae;}
+  #toast{position:absolute;top:76px;left:50%;transform:translateX(-50%) translateY(-8px);z-index:7;
+    background:rgba(46,125,116,.94);border:2px solid #a8e6cf;color:#eafff6;border-radius:999px;
+    padding:8px 22px;font-size:16.5px;opacity:0;transition:all .35s;pointer-events:none;white-space:nowrap;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="game" width="1280" height="720"
+      aria-label="Miso and the Missing Mooncake: a point and click mystery. Click hotspots to look, talk and use; pick a verb or an inventory item, then click a hotspot."></canvas>
+
+    <div id="hud" class="chip">
+      <div class="title">🐾 Miso &amp; the Missing Mooncake</div>
+      <div id="objective"></div>
+    </div>
+    <div id="tools" class="chip">
+      <button class="tbtn" id="btnHint" title="Highlight hotspots (H)">✦</button>
+      <button class="tbtn" id="btnSound" title="Sound on/off (M)">♪</button>
+      <button class="tbtn" id="btnRestart" title="Restart the mystery">↺</button>
+    </div>
+
+    <div id="toast"></div>
+    <div id="tooltip"></div>
+
+    <div id="choices"></div>
+    <div id="dialogue" role="button" aria-label="Advance dialogue">
+      <div id="portrait">🐱</div>
+      <div id="speaker">Miso</div>
+      <div id="line"></div>
+      <div id="next">click / space ▾</div>
+    </div>
+
+    <div id="bar">
+      <div class="verbs">
+        <button class="verb-btn on" data-verb="look">👁 Look<small>1</small></button>
+        <button class="verb-btn" data-verb="talk">💬 Talk<small>2</small></button>
+        <button class="verb-btn" data-verb="use">🐾 Use<small>3</small></button>
+      </div>
+      <div id="invLabel">Satchel</div>
+      <div id="inventory"></div>
+      <div id="clues">Clues<br><b id="clueCount">0 / 6</b></div>
+    </div>
+
+    <div class="overlay" id="title">
+      <h1>Miso &amp; the Missing Mooncake</h1>
+      <h2>a tiny point &amp; click mystery in Granny Owl's teahouse</h2>
+      <p>The festival mooncake — one whole evening of Granny's baking — has vanished
+         an hour before the Moon Festival. Detective Miso has a magnifying glass,
+         a notebook, and a very suspicious set of tiny paw prints.</p>
+      <button class="bigbtn" id="btnPlay">▶ &nbsp;Start sniffing</button>
+      <div class="keys">
+        <b>Click</b> a hotspot &nbsp;·&nbsp; <b>1</b> Look <b>2</b> Talk <b>3</b> Use &nbsp;·&nbsp;
+        click an item, then a hotspot, to use it<br>
+        <b>H</b> highlight hotspots &nbsp;·&nbsp; <b>Space</b> next line &nbsp;·&nbsp; <b>M</b> sound
+      </div>
+    </div>
+
+    <div class="overlay" id="ending">
+      <h1 id="endTitle">The Festival Is Saved</h1>
+      <h2 id="endSub"></h2>
+      <p id="endText"></p>
+      <div id="endStats">
+        <div class="stat"><div class="v" id="endClues">0/6</div><div class="k">Clues found</div></div>
+        <div class="stat"><div class="v" id="endTime">0:00</div><div class="k">Time</div></div>
+        <div class="stat"><div class="v" id="endEnding">★</div><div class="k">Ending</div></div>
+      </div>
+      <button class="bigbtn" id="btnAgain">↺ &nbsp;Play again</button>
+    </div>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
