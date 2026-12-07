@@ -600,9 +600,9 @@ export function drawKitchen(c, t, st) {
   if (!st.flags.honeyTaken) { // the honey jar, glowing amber
     glow(c, 232, 344, 52, 'rgba(255,190,80,0.55)', 0.8);
     jar(c, 232, 378, 1.12, '#f2a93d', '#8a5426');
-    c.fillStyle = '#fff3da'; rr(c, 216, 348, 32, 19, 4); c.fill();
-    c.fillStyle = '#8a5426'; c.font = 'bold 12.5px Georgia'; c.textAlign = 'center';
-    c.fillText('HONEY', 232, 362);
+    c.fillStyle = '#fff3da'; rr(c, 209, 347, 46, 19, 4); c.fill();
+    c.fillStyle = '#8a5426'; c.font = 'bold 11px Georgia'; c.textAlign = 'center';
+    c.fillText('HONEY', 232, 361);
   }
   // stove with fire, centre-left
   c.fillStyle = '#3a3f4a'; rr(c, 440, 392, 220, 172, 14); c.fill();
@@ -665,7 +665,8 @@ export function drawKitchen(c, t, st) {
     if (!st.flags.sesameTaken) {
       glow(c, 1140, 396, 46, 'rgba(255,220,150,0.6)', 0.85);
       jar(c, 1140, 428, 1.05, '#f0e2c4', '#8a5426');
-      c.fillStyle = '#8a5426'; c.font = 'bold 11.5px Georgia'; c.textAlign = 'center';
+      c.fillStyle = '#fff3da'; rr(c, 1114, 390, 52, 19, 4); c.fill();
+      c.fillStyle = '#8a5426'; c.font = 'bold 10.5px Georgia'; c.textAlign = 'center';
       c.fillText('SESAME', 1140, 404);
     }
     jar(c, 1080, 508, 1.05, '#5a7fa6', '#3c2513'); jar(c, 1144, 508, 0.9, '#9a6ab0', '#5a3a22');
@@ -723,7 +724,7 @@ export function drawKitchen(c, t, st) {
   c.quadraticCurveTo(64, 522, 100, 522); c.quadraticCurveTo(136, 522, 136, 556);
   c.lineTo(136, 596); c.closePath(); c.fill();
   c.strokeStyle = '#5a3a22'; c.lineWidth = 5; c.stroke();
-  drawMouse(c, 168, 578, 0.92, t, st.flags.mouseFed);
+  drawMouse(c, 152, 540, 1.04, t, st.flags.mouseFed);
   // door back to hall, far left edge sign
   c.fillStyle = '#ffd98f'; c.font = 'bold 17px Georgia'; c.textAlign = 'center';
   c.fillText('← hall', 100, 252);

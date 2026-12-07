@@ -33,7 +33,7 @@ const state = {
 
 const CLUE_NAMES = {
   paw: 'tiny paw prints', poem: 'the lantern poem', flour: 'flour paw prints',
-  ribbon: 'a red ribbon', pip: "Pip's testimony", telescope: 'a striped tail',
+  ribbon: 'a red ribbon', pip: "Pip's testimony", telescope: 'a striped tail', tin: 'the mooncake tin',
 };
 
 // ------------------------------------------------------------------ dialogue
@@ -69,6 +69,7 @@ function advanceDialogue() {
   showLine();
 }
 function offerChoices(choices) {
+  tooltip.style.display = 'none';
   choicesEl.innerHTML = '';
   choicesEl.style.display = 'flex';
   for (const [label, fn] of choices) {
@@ -91,8 +92,8 @@ function toast(msg) {
 function addClue(id) {
   if (state.clues.has(id)) return;
   state.clues.add(id);
-  $('clueCount').textContent = `${state.clues.size} / 6`;
-  toast(`🔎 Clue found: ${CLUE_NAMES[id]}  (${state.clues.size}/6)`);
+  $('clueCount').textContent = `${state.clues.size} / 7`;
+  toast(`🔎 Clue found: ${CLUE_NAMES[id]}  (${state.clues.size}/7)`);
   sfx('clue');
   updateObjective();
 }
@@ -142,7 +143,7 @@ function renderInventory() {
       slot.appendChild(cv);
       const nm = document.createElement('div');
       nm.className = 'nm';
-      nm.textContent = ITEMS[id].name.replace(' jar', '').replace(' tin', ' tin');
+      nm.textContent = ITEMS[id].name.replace(' jar', '').replace('Mini mooncake', 'Mooncake');
       slot.appendChild(nm);
       slot.onclick = (e) => {
         e.stopPropagation();
@@ -237,6 +238,7 @@ function walkThen(hs, fn) {
   if (Math.abs(hs.walkX - p.x) < 26) { fn(); return; }
   p.targetX = hs.walkX;
   p.pending = fn;
+  p.pendingX = hs.walkX;
 }
 
 // --------------------------------------------------------------- interactions
@@ -293,7 +295,11 @@ function interact(hs) {
     }
     if (F.tinTaken) return say([['granny', 'You found it?! Oh, Miso. Bring it here, bring it here— wait. Your face says there is a "but".'], ['miso', 'There is a small, striped "but" in the plum tree, Granny. Let me finish this properly.']]);
     if (F.cacheOpen) return say([['granny', 'The lanterns are lit? Then the cache is open — go, go, before the moon moves on!']]);
-    if (F.poemHeard) return say([['granny', '"First the river, then the pine, last the moon." The garden lanterns, Miso. And mind Pip in the kitchen — he sees everything and says nothing without honey.']]);
+    if (F.poemHeard) {
+      F.grannyRepeats = (F.grannyRepeats || 0) + 1;
+      if (F.grannyRepeats % 2 === 0) return say([['granny', 'Still no cake, dear? The lanterns will not light themselves. River, pine, moon — and take Pip some honey, he sees everything.']]);
+      return say([['granny', '"First the river, then the pine, last the moon." The garden lanterns, Miso. And mind Pip in the kitchen — he sees everything and says nothing without honey.']]);
+    }
     return say([['granny', 'Start with the cake stand, dear. Your nose knows the way.']]);
   }
 
@@ -434,10 +440,29 @@ function interact(hs) {
     return say([
       'Got you. One festival mooncake, recovered.',
       'Now — the harder part of detective work. Deciding what justice looks like when the thief is small, striped, and sorry.',
-    ], () => { giveItem('tin'); updateObjective(); });
+    ], () => { giveItem('tin'); addClue('tin'); updateObjective(); });
   }
 
   if (id === 'rolo') return talkRolo(v);
+
+  if (v === 'talk') {
+    const talkLines = {
+      shelves: 'Tea shelves. They say nothing, but the "Do Not Serve To Raccoons" label speaks volumes.',
+      books: 'Recipe books. The mooncake page is bookmarked — even the books are worried.',
+      clock: 'Cat clock. Tick, tock, festival o\'clock. Very helpful, thank you.',
+      window: 'Moon window. The moon declines to comment, roundly.',
+      stove: 'Wood stove. Warm, silent, and absolutely not hiding a mooncake. Probably.',
+      counter: 'Baking counter. Flour everywhere except where it belongs.',
+      kwindow: 'Kitchen window. The garden keeps its secrets out there.',
+      tree: 'Plum tree. Something up there is holding very still and not answering.',
+      pond: 'Moon pond. Two moons, zero answers.',
+      teapot: 'Teapot. It offers jasmine and moral support.',
+      honeyShelf: 'Honey shelf. The jars hum a tiny, sticky hymn.',
+      flour: 'Flour sacks. They have seen tiny paws and they are not snitching.',
+      stand: 'Hello? Cake? …No answer. The stand is keeping its secrets.',
+    };
+    if (talkLines[id]) return say([talkLines[id]]);
+  }
 
   say(['Nothing to see here. Yet.']);
 }
@@ -500,6 +525,8 @@ function maybeFinale(force = false) {
 
 function ending(kind) {
   state.ended = true;
+  tooltip.style.display = 'none';
+  state.hover = null;
   sfx('fanfare');
   const secs = Math.max(1, Math.round((performance.now() - state.startTime) / 1000));
   const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
@@ -515,7 +542,7 @@ function ending(kind) {
   $('endTitle').textContent = title;
   $('endSub').textContent = sub;
   $('endText').textContent = text;
-  $('endClues').textContent = `${state.clues.size}/6`;
+  $('endClues').textContent = `${state.clues.size}/7`;
   $('endTime').textContent = `${mm}:${ss}`;
   $('endEnding').textContent = kind === 'best' ? '★★★' : kind === 'share' ? '★★' : '★';
   $('ending').style.display = 'flex';
@@ -622,11 +649,16 @@ canvas.addEventListener('click', (e) => {
     sfx('click');
     walkThen(hs, () => interact(hs));
   } else if (p.y > 430) {
-    // click the floor: stroll there
-    const tx = Math.max(90, Math.min(1190, p.x));
-    state.player.dir = tx >= state.player.x ? 1 : -1;
-    state.player.targetX = tx;
-    state.player.pending = null;
+    // click the floor: stroll there — but never cancel a pending hotspot
+    // action; head back to its walk point so it still fires on arrival.
+    if (state.player.pending) {
+      state.player.targetX = state.player.pendingX;
+      state.player.dir = state.player.pendingX >= state.player.x ? 1 : -1;
+    } else {
+      const tx = Math.max(90, Math.min(1190, p.x));
+      state.player.dir = tx >= state.player.x ? 1 : -1;
+      state.player.targetX = tx;
+    }
   }
 });
 dialogueEl.addEventListener('click', (e) => { e.stopPropagation(); advanceDialogue(); });
@@ -710,7 +742,7 @@ function frame(ts) {
   const p = state.player;
   if (p.targetX !== null && !state.dialogue.active) {
     const dx = p.targetX - p.x;
-    const step = 340 * dt;
+    const step = 540 * dt;
     if (Math.abs(dx) <= step) {
       p.x = p.targetX; p.targetX = null; p.walking = false;
       const fn = p.pending; p.pending = null;
@@ -764,7 +796,7 @@ function applyShot(shot) {
     state.inventory = ['magnifier', 'notebook', 'key', 'honey'];
     Object.assign(F, { pawFound: true, poemHeard: true, keyTaken: true, pantryOpen: true, flourSeen: true });
     state.clues = new Set(['paw', 'poem', 'flour']);
-    say(['Flour prints, an open pantry, and a mouse who knows more than he says. The kitchen is talking — I just have to listen.']);
+    // no dialogue in this shot: Pip must stay visible above the bar
   } else if (shot === 'garden') {
     state.scene = 'garden';
     state.player.x = 468;
@@ -780,14 +812,14 @@ function applyShot(shot) {
     say([['rolo', 'I only meant to borrow a slice for my sister… then I panicked, and hid the whole tin. I am so sorry, Miso.']]);
   } else if (shot === 'ending') {
     state.scene = 'garden';
-    state.player.x = 640;
+    state.player.x = 408;
     state.inventory = ['magnifier', 'notebook', 'key', 'tin', 'cake'];
     Object.assign(F, { cacheOpen: true, roloMet: true, tinTaken: true, cakeBaked: true });
-    state.clues = new Set(['paw', 'poem', 'flour', 'ribbon', 'pip', 'telescope']);
+    state.clues = new Set(['paw', 'poem', 'flour', 'ribbon', 'pip', 'telescope', 'tin']);
     state.lit = [true, true, true];
     ending('best');
   }
-  $('clueCount').textContent = `${state.clues.size} / 6`;
+  $('clueCount').textContent = `${state.clues.size} / 7`;
   renderInventory();
   updateObjective();
 }
